@@ -61,7 +61,8 @@ class DashboardStatsApiTests(TestCase):
         )
 
     def test_dashboard_metrics_endpoint_returns_expected_values(self):
-        user = get_user_model().objects.create_user(username="metricsuser", password="secret123")
+        # Only staff users should be able to retrieve global metrics via API.
+        user = get_user_model().objects.create_user(username="metricsuser", password="secret123", is_staff=True)
         self.client.force_login(user)
 
         response = self.client.get("/api/dashboard-metrics/")
@@ -102,7 +103,8 @@ class DashboardStatsApiTests(TestCase):
         self.assertGreaterEqual(sum(response.context["monthly_issue_data"]["data"]), 1)
 
     def test_individual_metric_endpoints(self):
-        user = get_user_model().objects.create_user(username="metricendpointsuser", password="secret123")
+        # Require staff user for individual metric endpoints
+        user = get_user_model().objects.create_user(username="metricendpointsuser", password="secret123", is_staff=True)
         self.client.force_login(user)
 
         total_books_response = self.client.get("/api/total-books/")

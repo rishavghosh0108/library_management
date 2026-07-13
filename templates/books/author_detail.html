@@ -11,7 +11,7 @@
             <p class="text-muted">{{ author.biography|default:'No biography available.' }}</p>
         </div>
         <div class="col-lg-4 text-lg-end">
-            {% if user.is_staff %}
+            {% if user.is_staff or user.member_profile.is_librarian %}
             <a href="{% url 'authors-edit' author.pk %}" class="btn btn-primary">Edit</a>
             {% endif %}
         </div>

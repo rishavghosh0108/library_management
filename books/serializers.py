@@ -45,6 +45,7 @@ class FineSerializer(serializers.ModelSerializer):
 class BorrowRecordSerializer(serializers.ModelSerializer):
     book = BookSerializer(read_only=True)
     fine_amount = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
+    member = serializers.SerializerMethodField(read_only=True)
 
     class Meta:
         model = BorrowRecord
@@ -60,3 +61,21 @@ class BorrowRecordSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+    def get_member(self, obj):
+        """Return detailed member info only for staff; otherwise return limited identifier."""
+        request = self.context.get('request')
+        member = getattr(obj, 'member', None)
+        if member is None:
+            return None
+        if request and getattr(request.user, 'is_staff', False):
+            # Reuse MemberSerializer to provide full member fields for staff
+            from members.serializers import MemberSerializer
+
+            return MemberSerializer(member, context=self.context).data
+        # Non-staff: return minimal info (member_id and name)
+        return {
+            'id': member.pk,
+            'member_id': member.member_id,
+            'name': member.name,
+        }

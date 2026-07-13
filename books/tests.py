@@ -141,6 +141,58 @@ class BorrowReturnTests(TestCase):
 		self.book.refresh_from_db()
 		self.assertEqual(self.book.available_copies, 3)
 
+	def test_author_list_shows_management_actions_only_for_librarians(self):
+		author = Author.objects.create(name="Jane Austen", biography="British novelist")
+
+		member_user = User.objects.create_user(username="member_author", password="secret123")
+		Member.objects.create(user=member_user, role=Member.UserRole.MEMBER, name="Member Author")
+		self.client.force_login(member_user)
+		member_response = self.client.get(reverse("authors-list"))
+
+		self.assertEqual(member_response.status_code, 200)
+		self.assertContains(member_response, author.name)
+		self.assertNotContains(member_response, "+ Create")
+		self.assertNotContains(member_response, "Delete")
+
+		librarian_user = User.objects.create_user(username="librarian_author", password="secret123")
+		Member.objects.create(user=librarian_user, role=Member.UserRole.LIBRARIAN, name="Librarian Author")
+		self.client.force_login(librarian_user)
+		librarian_response = self.client.get(reverse("authors-list"))
+
+		self.assertEqual(librarian_response.status_code, 200)
+		self.assertContains(librarian_response, "+ Create")
+		self.assertContains(librarian_response, "Delete")
+
+	def test_books_list_shows_management_actions_only_for_librarians(self):
+		book = Book.objects.create(
+			title="The Hobbit",
+			isbn="9780007522903",
+			category=self.category,
+			publication_year=1937,
+			total_copies=3,
+			available_copies=3,
+		)
+		book.authors.add(self.author)
+
+		member_user = User.objects.create_user(username="member_books", password="secret123")
+		Member.objects.create(user=member_user, role=Member.UserRole.MEMBER, name="Member Books")
+		self.client.force_login(member_user)
+		member_response = self.client.get(reverse("books-list"))
+
+		self.assertEqual(member_response.status_code, 200)
+		self.assertContains(member_response, book.title)
+		self.assertNotContains(member_response, "+ Create")
+		self.assertNotContains(member_response, "Delete")
+
+		librarian_user = User.objects.create_user(username="librarian_books", password="secret123")
+		Member.objects.create(user=librarian_user, role=Member.UserRole.LIBRARIAN, name="Librarian Books")
+		self.client.force_login(librarian_user)
+		librarian_response = self.client.get(reverse("books-list"))
+
+		self.assertEqual(librarian_response.status_code, 200)
+		self.assertContains(librarian_response, "+ Create")
+		self.assertContains(librarian_response, "Delete")
+
 	def test_category_list_shows_management_actions_only_for_librarians(self):
 		category = Category.objects.create(name="Fiction", description="Fiction books")
 

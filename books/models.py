@@ -115,26 +115,18 @@ class Book(BaseModel):
                 self.available_copies = 0
 
             if previous_total_copies is not None and previous_total_copies != self.total_copies:
-                # Adjust available_copies predictably when total_copies changes.
-                # If total increased and available was not explicitly changed (i.e. still equals
-                # the previous available), grow available by the same delta. If available was
-                # explicitly changed by the caller, respect that value but clamp it to valid
-                # bounds. In all cases ensure 0 <= available_copies <= total_copies.
+
                 delta = self.total_copies - previous_total_copies
                 if previous_available_copies is None:
                     # No previous value available from DB; clamp current value.
                     self.available_copies = min(self.total_copies, max(0, self.available_copies))
                 else:
                     if delta > 0:
-                        # Total increased
                         if self.available_copies == previous_available_copies:
-                            # Implicit update: increase available by same delta
                             self.available_copies = min(self.total_copies, previous_available_copies + delta)
                         else:
-                            # Explicit available provided: clamp to bounds
                             self.available_copies = min(self.total_copies, max(0, self.available_copies))
                     else:
-                        # Total decreased or unchanged: ensure available does not exceed new total
                         self.available_copies = min(self.total_copies, max(0, self.available_copies))
 
             self.status = self.available_copies > 0
@@ -225,14 +217,11 @@ class BorrowRecord(BaseModel):
             old_record = BorrowRecord.objects.filter(pk=self.pk).first()
 
         if self.return_date:
-            # Only calculate fine when book is actually returned
             self.fine_amount = self.calculate_fine()
             if self.status != self.BorrowStatus.RETURNED:
                 self.status = self.BorrowStatus.RETURNED
         elif self.due_date < timezone.localdate():
-            # Mark as overdue but don't calculate fine until returned
             self.status = self.BorrowStatus.OVERDUE
-            # Don't set fine_amount here - it should only be calculated on return
         else:
             self.status = self.BorrowStatus.BORROWED
             self.fine_amount = Decimal('0.00')

@@ -132,8 +132,7 @@
                         <div class="col-12 col-md-4">
                             <label for="role" class="form-label">Role</label>
                             <select id="role" name="role" class="form-select{% if errors.role %} is-invalid{% endif %}" required>
-                                <option value="MEMBER"{% if form_data.role == 'MEMBER' %} selected{% endif %}>Member</option>
-                                <option value="LIBRARIAN"{% if form_data.role == 'LIBRARIAN' %} selected{% endif %}>Librarian</option>
+                                <option value="MEMBER" selected>Member</option>
                             </select>
                             {% if errors.role %}
                                 <div class="invalid-feedback">{{ errors.role }}</div>

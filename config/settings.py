@@ -16,6 +16,8 @@ from pathlib import Path
 from celery.schedules import crontab
 from dotenv import load_dotenv
 from django.shortcuts import redirect
+import logging
+from django.core.exceptions import ImproperlyConfigured
 
 
 class RequireLoginMiddleware:
@@ -27,11 +29,14 @@ class RequireLoginMiddleware:
             return self.get_response(request)
 
         public_paths = {"/login/", "/register/", "/login", "/register"}
+        # Allow unauthenticated access to API endpoints so REST framework
+        # can return proper 401/403 JSON responses instead of HTML redirects.
         if (
             request.path in public_paths
             or request.path.startswith("/admin/")
             or request.path.startswith("/static/")
             or request.path.startswith("/media/")
+            or request.path.startswith("/api/")
         ):
             return self.get_response(request)
 
@@ -44,19 +49,31 @@ load_dotenv(BASE_DIR / '.env')
 
 # Use SQLite when running tests locally if PostgreSQL is unavailable.
 USE_SQLITE_FOR_TESTING = 'test' in sys.argv
+USE_REDIS_CACHE = os.getenv('USE_REDIS_CACHE', 'false' if USE_SQLITE_FOR_TESTING else 'true').lower() in ('1', 'true', 'yes', 'on')
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-ordtzk#8%nw(q5p_mz&mp_hh8g2h4-p9#^)pt^q-n0fjqxm1wz'
+# SECURITY: prefer secret from environment. If not set, fall back to a
+# development-only insecure key and warn in non-debug mode.
+logger = logging.getLogger(__name__)
+SECRET_KEY = os.getenv('SECRET_KEY')
+if not SECRET_KEY:
+    # Development fallback (kept outside version control in production)
+    SECRET_KEY = 'django-insecure-ordtzk#8%nw(q5p_mz&mp_hh8g2h4-p9#^)pt^q-n0fjqxm1wz'
+    # Allow missing SECRET_KEY during test runs (use sqlite testing DB).
+    if not (os.getenv('DEBUG', 'False').lower() in ('1', 'true', 'yes', 'on') or USE_SQLITE_FOR_TESTING):
+        raise ImproperlyConfigured(
+            'SECRET_KEY is not set in environment; set SECRET_KEY for production'
+        )
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'False').lower() in ('1', 'true', 'yes', 'on')
 
 ALLOWED_HOSTS = [host.strip() for host in os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1,0.0.0.0').split(',') if host.strip()]
 
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Application definition
 
@@ -68,6 +85,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'rest_framework.authtoken',
     'base',
     'books',
     'members'
@@ -119,12 +137,19 @@ if USE_SQLITE_FOR_TESTING:
         }
     }
 else:
+    db_password = os.getenv('DB_PASSWORD')
+    if not db_password:
+        if not DEBUG:
+            raise ImproperlyConfigured('DB_PASSWORD is not set in environment; required for production')
+        # Development fallback only
+        db_password = 'dev-password-change-in-production'
+    
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
             'NAME': os.getenv('DB_NAME', 'library_management'),
             'USER': os.getenv('DB_USER', 'library_user'),
-            'PASSWORD': os.getenv('DB_PASSWORD', 'MyStrongPassword123'),
+            'PASSWORD': db_password,
             'HOST': os.getenv('DB_HOST', 'localhost'),
             'PORT': os.getenv('DB_PORT', '5432'),
         }
@@ -153,9 +178,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.0/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = os.getenv('LANGUAGE_CODE', 'en-us')
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = os.getenv('TIME_ZONE', 'UTC')
 
 USE_I18N = True
 
@@ -169,6 +194,7 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework.authentication.SessionAuthentication',
         'rest_framework.authentication.BasicAuthentication',
+        'rest_framework.authentication.TokenAuthentication',
     ],
 }
 
@@ -184,22 +210,31 @@ CELERY_TIMEZONE = TIME_ZONE
 CELERY_BEAT_SCHEDULE = {
     'mark-overdue-records-daily': {
         'task': 'books.tasks.mark_overdue_records',
-        'schedule': crontab(minute=0, hour=0),
+        'schedule': crontab(minute=int(os.getenv('CELERY_MARK_OVERDUE_MINUTE', '0')), hour=int(os.getenv('CELERY_MARK_OVERDUE_HOUR', '0'))),
     },
 }
 
-CACHES = {
-    'default': {
-        'BACKEND': 'django.core.cache.backends.redis.RedisCache',
-        'LOCATION': os.getenv('CACHE_URL', f'{REDIS_URL}/1'),
-        'TIMEOUT': 300,
+if USE_REDIS_CACHE:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+            'LOCATION': os.getenv('CACHE_URL', f'{REDIS_URL}/1'),
+            'TIMEOUT': int(os.getenv('CACHE_TIMEOUT', '300')),
+        }
     }
-}
+else:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+            'LOCATION': 'library-local-memory-cache',
+            'TIMEOUT': int(os.getenv('CACHE_TIMEOUT', '300')),
+        }
+    }
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
-STATIC_URL = '/static/'
+STATIC_URL = os.getenv('STATIC_URL', '/static/')
 # Additional static files directories (for development)
 STATICFILES_DIRS = [BASE_DIR / 'static']
 

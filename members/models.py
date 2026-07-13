@@ -22,15 +22,13 @@ class Member(BaseModel):
 
     def save(self, *args, **kwargs):
         is_new = self.pk is None
+        # First save to ensure we have a primary key (pk) assigned.
         super().save(*args, **kwargs)
 
         if not self.member_id:
-            user_id_str = str(self.pk).zfill(2)[:2]
-            prefix = f"MEM{user_id_str}"
-            existing_count = Member.objects.filter(member_id__startswith=prefix).count()
-            sequence = existing_count + 1
-            sequence_str = str(sequence).zfill(2)
-            self.member_id = f"{prefix}{sequence_str}"
+
+            pk_str = str(self.pk).zfill(2)
+            self.member_id = f"MEM{pk_str}01"
             super().save(update_fields=['member_id'])
 
     def __str__(self):

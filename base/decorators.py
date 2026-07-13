@@ -19,15 +19,19 @@ def librarian_required(func):
     def wrapped_view(request, *args, **kwargs):
         if not request.user.is_authenticated:
             return redirect("login")
-        
+        # Allow Django staff/superuser accounts (created via admin/createsuperuser)
+        if getattr(request.user, 'is_staff', False) or getattr(request.user, 'is_superuser', False):
+            return func(request, *args, **kwargs)
+
         # Get member profile associated with user
         try:
             member = request.user.member_profile
-            if not member.is_librarian():
-                return redirect("dashboard-page")
-        except:
-            # If no member profile exists, deny access
-            return redirect("login")
+        except AttributeError:
+            # No member profile — deny access for non-staff users
+            return redirect("dashboard-page")
+
+        if not member.is_librarian():
+            return redirect("dashboard-page")
         
         return func(request, *args, **kwargs)
 
@@ -40,15 +44,15 @@ def member_required(func):
     def wrapped_view(request, *args, **kwargs):
         if not request.user.is_authenticated:
             return redirect("login")
-        
         # Get member profile associated with user
         try:
             member = request.user.member_profile
-            if not member.is_member():
-                return redirect("dashboard-page")
-        except:
-            # If no member profile exists, deny access
-            return redirect("login")
+        except AttributeError:
+            # No member profile — deny access
+            return redirect("dashboard-page")
+
+        if not member.is_member():
+            return redirect("dashboard-page")
         
         return func(request, *args, **kwargs)
 

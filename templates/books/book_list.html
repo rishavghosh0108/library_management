@@ -30,7 +30,7 @@
         </div>
         <div class="col-lg-3 text-lg-end">
             <div class="d-flex flex-wrap justify-content-lg-end align-items-center gap-2">
-                {% if user.is_staff %}
+                {% if user.is_staff or user.member_profile.is_librarian %}
                 <div class="btn-group btn-group-lg">
                     <button type="button" class="btn btn-outline-secondary rounded-3 dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Actions</button>
                     <ul class="dropdown-menu dropdown-menu-end">
@@ -39,7 +39,7 @@
                     </ul>
                 </div>
                 {% endif %}
-                {% if user.is_staff %}
+                {% if user.is_staff or user.member_profile.is_librarian %}
                 <a href="{% url 'books-add' %}" class="btn btn-success btn-lg rounded-3">+ Create</a>
                 {% endif %}
             </div>
@@ -64,7 +64,7 @@
                         <th>Category</th>
                         <th>ISBN</th>
                         <th class="text-center">Available</th>
-                        {% if user.is_staff %}<th class="text-end">Actions</th>{% endif %}
+                        {% if user.is_staff or user.member_profile.is_librarian %}<th class="text-end">Actions</th>{% endif %}
                     </tr>
                 </thead>
                 <tbody>
@@ -85,7 +85,7 @@
                                 <span class="badge bg-danger">0</span>
                             {% endif %}
                         </td>
-                        {% if user.is_staff %}
+                        {% if user.is_staff or user.member_profile.is_librarian %}
                         <td class="text-end actions-cell">
                             <div class="dropdown">
                                 <button class="btn btn-sm btn-light border-0 text-muted p-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">

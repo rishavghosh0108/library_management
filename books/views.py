@@ -15,53 +15,6 @@ from .models import Author, Book, Category, BorrowRecord, Fine
 # Book views
 
 
-def _serialize_book(book):
-    return {
-        'id': book.pk,
-        'title': book.title,
-        'isbn': book.isbn,
-        'authors': [a.name for a in book.authors.all()],
-        'category': book.category.name if book.category else None,
-        'publication_year': book.publication_year,
-        'total_copies': book.total_copies,
-        'available_copies': book.available_copies,
-        'status': book.status,
-        'created_at': book.created_at.isoformat() if book.created_at else None,
-        'updated_at': book.updated_at.isoformat() if book.updated_at else None,
-    }
-
-
-def _serialize_borrow_record(record):
-    # Calculate the fine to display: for overdue books not yet returned,
-    # show the calculated fine; otherwise show the stored fine_amount
-    fine_to_display = record.fine_amount
-    
-    if record.status == BorrowRecord.BorrowStatus.OVERDUE and not record.return_date:
-        # Calculate pending fine for overdue books not yet returned
-        fine_to_display = record.calculate_fine()
-    
-    return {
-        'id': record.pk,
-        'book': {
-            'id': record.book.pk,
-            'title': record.book.title,
-        },
-        'member': {
-            'id': record.member.pk,
-            'name': record.member.name,
-            'member_id': record.member.member_id,
-        },
-        'issue_date': record.issue_date.isoformat(),
-        'due_date': record.due_date.isoformat(),
-        'return_date': record.return_date.isoformat() if record.return_date else None,
-        'status': record.status,
-        'fine_amount': float(fine_to_display),
-        'days_overdue': record.days_overdue,
-        'created_at': record.created_at.isoformat() if record.created_at else None,
-        'updated_at': record.updated_at.isoformat() if record.updated_at else None,
-    }
-
-
 @login_required
 def book_list(request):
     query = request.GET.get('q', '').strip()
@@ -271,9 +224,10 @@ def category_edit(request, pk):
     if request.method == 'POST' and form.is_valid():
         form.save()
         return redirect('categories-list')
-    return render(request, 'books/category_add.html', {'form': form, 'category': category})
+    return render(request, 'books/category_edit.html', {'form': form, 'category': category})
 
 
+@login_required
 @librarian_required
 def category_delete(request, pk):
     category = get_object_or_404(Category, pk=pk)
@@ -316,6 +270,7 @@ def author_add(request):
     return render(request, 'books/author_add.html', {'form': form})
 
 
+@login_required
 @librarian_required
 def author_edit(request, pk):
     author = get_object_or_404(Author, pk=pk)
@@ -334,70 +289,3 @@ def author_delete(request, pk):
         author.delete()
         return redirect('authors-list')
     return render(request, 'books/author_delete.html', {'author': author})
-
-
-@login_required
-def books_api(request):
-    if request.method == 'GET':
-        books = Book.objects.prefetch_related('authors', 'category').order_by('-created_at')
-        return JsonResponse({'books': [_serialize_book(book) for book in books]})
-
-    if request.method == 'POST':
-        try:
-            payload = json.loads(request.body.decode('utf-8'))
-        except (ValueError, TypeError):
-            payload = request.POST
-
-        form = BookForm(payload)
-        if form.is_valid():
-            book = form.save()
-            return JsonResponse(_serialize_book(book), status=201)
-
-        return JsonResponse({'errors': form.errors}, status=400)
-
-    return HttpResponseNotAllowed(['GET', 'POST'])
-
-
-@login_required
-def book_detail_api(request, pk):
-    book = get_object_or_404(Book, pk=pk)
-
-    if request.method == 'GET':
-        return JsonResponse(_serialize_book(book))
-
-    if request.method in ['PUT', 'PATCH']:
-        try:
-            payload = json.loads(request.body.decode('utf-8'))
-        except (ValueError, TypeError):
-            return JsonResponse({'error': 'Invalid JSON body'}, status=400)
-
-        form = BookForm(payload, instance=book)
-        if form.is_valid():
-            book = form.save()
-            return JsonResponse(_serialize_book(book))
-
-        return JsonResponse({'errors': form.errors}, status=400)
-
-    if request.method == 'DELETE':
-        book.delete()
-        return JsonResponse({'deleted': True})
-
-    return HttpResponseNotAllowed(['GET', 'PUT', 'PATCH', 'DELETE'])
-
-
-@login_required
-def borrow_records_api(request):
-    if request.method == 'GET':
-        records = BorrowRecord.objects.select_related('book', 'member').order_by('-issue_date')
-        return JsonResponse({'borrow_records': [_serialize_borrow_record(record) for record in records]})
-
-    return HttpResponseNotAllowed(['GET'])
-
-
-@login_required
-def borrow_record_detail_api(request, pk):
-    record = get_object_or_404(BorrowRecord, pk=pk)
-    if request.method == 'GET':
-        return JsonResponse(_serialize_borrow_record(record))
-
-    return HttpResponseNotAllowed(['GET'])

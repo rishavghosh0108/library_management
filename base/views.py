@@ -1,4 +1,5 @@
 from django.contrib.auth import authenticate, login, logout
+import logging
 from django.core.cache import cache
 from django.db.models import Count, Sum
 from django.http import JsonResponse, HttpResponseNotAllowed
@@ -12,6 +13,9 @@ from .models import Notification
 
 from base.decorators import login_required
 from django.contrib.auth.models import User
+from django.db import IntegrityError, transaction
+
+logger = logging.getLogger(__name__)
 
 
 # Create your views here.
@@ -21,27 +25,37 @@ def login_user(request):
         return redirect('dashboard-page')
 
     if request.method == 'POST':
-        username = request.POST.get('username', '').strip()
+        username_or_email = request.POST.get('username', '').strip()
         password = request.POST.get('password', '')
 
         errors = {}
         form_data = {
-            'username': username,
+            'username': username_or_email,
         }
 
-        if not username:
-            errors['username'] = 'Username is required.'
+        if not username_or_email:
+            errors['username'] = 'Username or email is required.'
         if not password:
             errors['password'] = 'Password is required.'
 
         if not errors:
             from django.contrib.auth import authenticate, login
 
-            user = authenticate(request, username=username, password=password)
+            # Try to authenticate with username first
+            user = authenticate(request, username=username_or_email, password=password)
+            
+            # If username didn't work, try email
+            if user is None and '@' in username_or_email:
+                try:
+                    user_obj = User.objects.get(email=username_or_email)
+                    user = authenticate(request, username=user_obj.username, password=password)
+                except User.DoesNotExist:
+                    pass
+            
             if user is not None:
                 login(request, user)
                 return redirect('dashboard-page')
-            errors['password'] = 'Invalid username or password.'
+            errors['password'] = 'Invalid username/email or password.'
 
         return render(request, 'login.html', {
             'errors': errors,
@@ -64,7 +78,17 @@ def register_user(request):
         address = request.POST.get('address', '').strip()
         password1 = request.POST.get('password1', '')
         password2 = request.POST.get('password2', '')
-        selected_role = request.POST.get('role', Member.UserRole.MEMBER)
+
+        selected_role = request.POST.get('role')
+        if selected_role not in {Member.UserRole.MEMBER, Member.UserRole.LIBRARIAN}:
+            selected_role = Member.UserRole.MEMBER
+        posted_role = request.POST.get('role')
+        if posted_role and posted_role != selected_role:
+            client_ip = request.META.get('REMOTE_ADDR')
+            logger.warning(
+                "Signup role override attempt: username=%s posted_role=%s ip=%s",
+                username or '<empty>', posted_role, client_ip,
+            )
 
         errors = {}
         form_data = {
@@ -101,9 +125,8 @@ def register_user(request):
         if email and User.objects.filter(email=email).exists():
             errors['email'] = 'Email already exists.'
 
-        if selected_role not in [Member.UserRole.LIBRARIAN, Member.UserRole.MEMBER]:
-            selected_role = Member.UserRole.MEMBER
-            form_data['role'] = selected_role
+        # Ensure the form_data shows the forced role back to the user.
+        form_data['role'] = selected_role
 
         if errors:
             return render(request, 'signup.html', {
@@ -111,26 +134,40 @@ def register_user(request):
                 'form_data': form_data,
             })
 
+        # Allow selected roles to create staff members for the librarian flow.
         is_staff = selected_role == Member.UserRole.LIBRARIAN
-        user = User.objects.create_user(
-            username=username,
-            email=email,
-            password=password1,
-            first_name=first_name,
-            last_name=last_name,
-            is_staff=is_staff,
-        )
-        login(request, user)
-        Member.objects.create(
-            user=user,
-            name=f"{first_name} {last_name}".strip(),
-            email=email,
-            phone_number=phone_number,
-            address=address,
-            membership_date=date.today(),
-            role=selected_role,
-        )
+        try:
+            with transaction.atomic():
+                user = User.objects.create_user(
+                    username=username,
+                    email=email,
+                    password=password1,
+                    first_name=first_name,
+                    last_name=last_name,
+                    is_staff=is_staff,
+                )
+                Member.objects.create(
+                    user=user,
+                    name=f"{first_name} {last_name}".strip(),
+                    email=email,
+                    phone_number=phone_number,
+                    address=address,
+                    membership_date=date.today(),
+                    role=selected_role,
+                )
+        except IntegrityError:
 
+            if User.objects.filter(username=username).exists():
+                errors['username'] = 'Username already exists.'
+            if email and User.objects.filter(email=email).exists():
+                errors['email'] = 'Email already exists.'
+
+            return render(request, 'signup.html', {
+                'errors': errors,
+                'form_data': form_data,
+            })
+
+        login(request, user)
         return redirect('dashboard-page')
 
     return render(request, 'signup.html', {'form_data': {}})
@@ -241,10 +278,7 @@ def _get_dashboard_metrics(member=None):
         books_available = Book.objects.filter(available_copies__gt=0).count()
         overdue_books = BorrowRecord.objects.filter(status=BorrowRecord.BorrowStatus.OVERDUE).count()
         
-        # Calculate total fine: 
-        # 1. Fines from returned books (whether paid or unpaid)
-        # 2. Plus pending fines from overdue books not yet returned
-        
+
         returned_fine = Decimal('0.00')
         returned_records = BorrowRecord.objects.filter(status=BorrowRecord.BorrowStatus.RETURNED)
         for record in returned_records:
@@ -339,31 +373,71 @@ def home(request):
 
 @login_required
 def dashboard_metrics_api(request):
-    return JsonResponse(_get_dashboard_metrics())
+
+    if request.user.is_staff:
+        metrics = _get_dashboard_metrics()
+    else:
+        member = getattr(request.user, 'member_profile', None)
+        if member:
+            metrics = _get_dashboard_metrics(member=member)
+        else:
+            return JsonResponse({'detail': 'Forbidden'}, status=403)
+
+    return JsonResponse(metrics)
 
 @login_required
 def total_books_api(request):
-    return JsonResponse({'total_books': _get_dashboard_metrics()['total_books']})
+    if request.user.is_staff:
+        return JsonResponse({'total_books': _get_dashboard_metrics()['total_books']})
+    member = getattr(request.user, 'member_profile', None)
+    if member:
+        return JsonResponse({'total_books': _get_dashboard_metrics(member=member)['total_books']})
+    return JsonResponse({'detail': 'Forbidden'}, status=403)
 
 @login_required
 def total_members_api(request):
-    return JsonResponse({'total_members': _get_dashboard_metrics()['total_members']})
+    if request.user.is_staff:
+        return JsonResponse({'total_members': _get_dashboard_metrics()['total_members']})
+    member = getattr(request.user, 'member_profile', None)
+    if member:
+        return JsonResponse({'total_members': _get_dashboard_metrics(member=member)['total_members']})
+    return JsonResponse({'detail': 'Forbidden'}, status=403)
 
 @login_required
 def books_issued_api(request):
-    return JsonResponse({'books_issued': _get_dashboard_metrics()['books_issued']})
+    if request.user.is_staff:
+        return JsonResponse({'books_issued': _get_dashboard_metrics()['books_issued']})
+    member = getattr(request.user, 'member_profile', None)
+    if member:
+        return JsonResponse({'books_issued': _get_dashboard_metrics(member=member)['books_issued']})
+    return JsonResponse({'detail': 'Forbidden'}, status=403)
 
 @login_required
 def overdue_books_api(request):
-    return JsonResponse({'overdue_books': _get_dashboard_metrics()['overdue_books']})
+    if request.user.is_staff:
+        return JsonResponse({'overdue_books': _get_dashboard_metrics()['overdue_books']})
+    member = getattr(request.user, 'member_profile', None)
+    if member:
+        return JsonResponse({'overdue_books': _get_dashboard_metrics(member=member)['overdue_books']})
+    return JsonResponse({'detail': 'Forbidden'}, status=403)
 
 @login_required
 def books_available_api(request):
-    return JsonResponse({'books_available': _get_dashboard_metrics()['books_available']})
+    if request.user.is_staff:
+        return JsonResponse({'books_available': _get_dashboard_metrics()['books_available']})
+    member = getattr(request.user, 'member_profile', None)
+    if member:
+        return JsonResponse({'books_available': _get_dashboard_metrics(member=member)['books_available']})
+    return JsonResponse({'detail': 'Forbidden'}, status=403)
 
 @login_required
 def fine_collected_api(request):
-    return JsonResponse({'fine_collected': _get_dashboard_metrics()['fine_collected']})
+    if request.user.is_staff:
+        return JsonResponse({'fine_collected': _get_dashboard_metrics()['fine_collected']})
+    member = getattr(request.user, 'member_profile', None)
+    if member:
+        return JsonResponse({'fine_collected': _get_dashboard_metrics(member=member)['fine_collected']})
+    return JsonResponse({'detail': 'Forbidden'}, status=403)
 
 @login_required
 def books_by_category_api(request):
@@ -451,7 +525,15 @@ def reports_page(request):
 @login_required
 def notifications_api(request):
     if request.method == 'GET':
-        notifications = Notification.objects.order_by('-created_at')
+        # Librarians can see all notifications; regular members only their own
+        if request.user.is_staff:
+            notifications = Notification.objects.order_by('-created_at')
+        else:
+            profile = getattr(request.user, 'member_profile', None)
+            if profile is None:
+                return JsonResponse({'detail': 'Forbidden'}, status=403)
+            notifications = profile.notifications.order_by('-created_at')
+
         payload = [
             {
                 'id': n.pk,

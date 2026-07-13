@@ -16,21 +16,10 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from rest_framework.routers import DefaultRouter
-
-from books.api import BookViewSet, BorrowRecordViewSet
-from members.api import MemberViewSet
-
-# API router
-router = DefaultRouter()
-router.register(r'books', BookViewSet, basename='api-books')
-router.register(r'borrow-records', BorrowRecordViewSet, basename='api-borrow-records')
-router.register(r'members', MemberViewSet, basename='api-members')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('base.urls')),
-    path('api/', include(router.urls)),
     path('books/', include('books.urls')),
     path('members/', include('members.urls')),
 ]
