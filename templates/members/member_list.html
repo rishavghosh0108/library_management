@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% block title %}Members{% endblock %}
+{% block content %}
+<div class="py-5 px-5 px-lg-5">
+    <div class="row align-items-center gy-3 mb-4">
+        <div class="col-lg-4">
+            <div>
+                <h1 class="h3 mb-1">Members</h1>
+                <p class="text-muted mb-0">Browse and manage all library members.</p>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <form method="get" class="d-flex gap-2 align-items-center">
+                <div class="input-group input-group-lg rounded-pill overflow-hidden shadow-sm border border-1 bg-white flex-grow-1">
+                    <span class="input-group-text bg-white border-0">
+                        <i class="bi bi-search text-muted"></i>
+                    </span>
+                    <input id="memberSearch" name="q" type="search" class="form-control border-0" placeholder="Search members by name, email, ID or phone" value="{{ query|default_if_none:'' }}">
+                </div>
+                <select name="role" class="form-select form-select-lg" style="max-width:220px" onchange="this.form.submit()" aria-label="Filter by role">
+                    <option value="" {% if not request.GET.role %}selected{% endif %}>All</option>
+                    <option value="LIBRARIAN" {% if request.GET.role == 'LIBRARIAN' or request.GET.role == 'Librarian' %}selected{% endif %}>Librarian</option>
+                    <option value="MEMBER" {% if request.GET.role == 'MEMBER' or request.GET.role == 'Member' %}selected{% endif %}>Member</option>
+                </select>
+                {% if query or request.GET.role %}
+                <a href="{% url 'members-list' %}" class="btn btn-outline-secondary border-0">Clear</a>
+                {% endif %}
+            </form>
+        </div>
+        <div class="col-lg-3 text-lg-end">
+            <div class="d-flex flex-wrap justify-content-lg-end align-items-center gap-2">
+                <div class="btn-group btn-group-lg">
+                    <button type="button" class="btn btn-outline-secondary rounded-3 dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Actions</button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="#">Export</a></li>
+                        <li><a class="dropdown-item" href="#">Import</a></li>
+                    </ul>
+                </div>
+                <a href="{% url 'members-add' %}" class="btn btn-success btn-lg rounded-3">+ Create</a>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        /* Allow dropdowns to extend beyond the responsive wrapper */
+        .table-responsive { overflow: visible; }
+        /* Keep the actions column visible on the right and separate visually */
+        .actions-cell { position: sticky; right: 0; background: #fff; z-index: 5; width: 90px; padding-left: 8px; }
+        /* Add a subtle separator so dropdowns don't reveal underlying controls */
+        .actions-cell::before { content: ''; position: absolute; left: -8px; top: 0; bottom: 0; width: 8px; background: linear-gradient(90deg, rgba(0,0,0,0.04), rgba(0,0,0,0)); pointer-events: none; }
+        /* Ensure the actions dropdown and its items render above everything else */
+        .actions-cell .dropdown-menu { z-index: 99999 !important; }
+        .actions-cell .dropdown-menu .dropdown-item { position: relative; z-index: 100000; }
+    </style>
+
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Member ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Phone Number</th>
+                        <th>Address</th>
+                        <th>Membership Date</th>
+                        <th class="text-center">Active Borrows</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for member in members %}
+                    <tr>
+                        <td>{{ member.member_id|default:'No ID' }}</td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="member-avatar bg-secondary bg-opacity-10 text-secondary d-flex align-items-center justify-content-center rounded-circle" style="width: 36px; height: 36px;">
+                                    <i class="bi bi-person-fill"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-semibold">{{ member.name|default:'Untitled Member' }}</div>
+                                    <div class="small text-muted">{{ member.get_role_display|default:'Member' }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ member.email|default:'None' }}</td>
+                        <td>{{ member.phone_number|default:'None' }}</td>
+                        <td>{{ member.address|default:'None' }}</td>
+                        <td>{{ member.membership_date|date:'Y-m-d'|default:'None' }}</td>
+                        <td class="text-center">
+                            {% if member.active_borrows > 0 %}
+                                <span class="badge bg-warning">{{ member.active_borrows }}/5</span>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end actions-cell">
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-light border-0 text-muted p-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-three-dots-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                    <li><a class="dropdown-item" href="{% url 'members-detail' member.pk %}">View</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'members-edit' member.pk %}">Edit</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item text-danger" href="{% url 'members-delete' member.pk %}">Delete</a></li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="alert alert-info mb-0">No members available. Use Add Member to create the first member.</div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

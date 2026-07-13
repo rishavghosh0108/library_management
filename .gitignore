@@ -1,0 +1,41 @@
+# Environment files
+.env
+.venv/
+venv/
+
+# Python bytecode and cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Database files
+*.sqlite3
+db.sqlite3
+
+# Node.js dependencies
+node_modules/
+
+# OS files
+.DS_Store
+
+# Logs
+*.log
+
+# Django / local runtime artifacts
+staticfiles
+staticfiles/*
+media/
+*.pot
+*.pyc
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Docker / local environment artifacts
+.env.local
+.env.*.local
+*.pid
+*.sock
+
+# Redis dump files
+dump.rdb

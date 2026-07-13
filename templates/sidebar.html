@@ -1,0 +1,75 @@
+<div class="d-none d-lg-block bg-white sidebar shadow-sm h-100">
+    <div class="sidebar-brand px-3 mb-4 d-flex align-items-center gap-2">
+        <span class="sidebar-brand-icon d-inline-flex align-items-center justify-content-center rounded-circle bg-primary text-white">
+            <i class="bi bi-book"></i>
+        </span>
+        <div class="sidebar-brand-text">
+            <h5 class="mb-0">Library</h5>
+            <small class="text-muted">Admin Panel</small>
+        </div>
+        <button id="sidebarToggle" type="button" class="btn btn-sm btn-outline-secondary ms-auto sidebar-toggle d-none d-lg-inline-flex align-items-center justify-content-center" aria-label="Toggle sidebar">
+            <i class="bi bi-chevron-left"></i>
+        </button>
+    </div>
+    <nav class="sidebar-nav px-2">
+        <ul class="nav nav-pills flex-column gap-2">
+            {% if has_base_app %}
+            <li class="nav-item">
+                <a href="/" class="nav-link d-flex align-items-center gap-3 px-3 py-3 rounded-3 {% if request.path == '/' %}active{% endif %}">
+                    <span class="sidebar-icon d-inline-flex align-items-center justify-content-center rounded-3 bg-light text-body">
+                        <i class="bi bi-speedometer2"></i>
+                    </span>
+                    <span class="sidebar-text">Dashboard</span>
+                </a>
+            </li>
+            {% endif %}
+            {% if has_books_app %}
+            <li class="nav-item sidebar-parent">
+                <a class="nav-link d-flex align-items-center gap-3 px-3 py-3 rounded-3 collapsed" data-bs-toggle="collapse" href="#booksSubmenu" role="button" aria-expanded="{% if '/books' in request.path %}true{% else %}false{% endif %}" aria-controls="booksSubmenu">
+                    <span class="sidebar-icon d-inline-flex align-items-center justify-content-center rounded-3 bg-light text-body">
+                        <i class="bi bi-book"></i>
+                    </span>
+                    <span class="sidebar-text">Book</span>
+                    <span class="ms-auto submenu-arrow"><i class="bi bi-chevron-down"></i></span>
+                </a>
+                <div class="collapse {% if '/books' in request.path %}show{% endif %}" id="booksSubmenu">
+                    <ul class="nav flex-column gap-1 sidebar-submenu">
+                        <li class="nav-item">
+                            <a href="{% url 'books-list' %}" class="nav-link px-3 py-2 rounded-3 {% if request.path == '/books/' %}active{% endif %}">Books</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{% url 'authors-list' %}" class="nav-link px-3 py-2 rounded-3 {% if '/books/authors' in request.path %}active{% endif %}">Authors</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{% url 'categories-list' %}" class="nav-link px-3 py-2 rounded-3 {% if '/books/categories' in request.path %}active{% endif %}">Category</a>
+                        </li>
+                        {% if request.user.is_authenticated and request.user.member_profile and request.user.member_profile.is_librarian %}
+                        <li class="nav-item">
+                            <a href="{% url 'borrow-records-list' %}" class="nav-link px-3 py-2 rounded-3 {% if '/books/borrow' in request.path %}active{% endif %}">Borrow Records</a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </li>
+            {% endif %}
+            {% if has_members_app and request.user.is_authenticated and request.user.member_profile and request.user.member_profile.is_librarian %}
+            <li class="nav-item sidebar-parent">
+                <a class="nav-link d-flex align-items-center gap-3 px-3 py-3 rounded-3 collapsed" data-bs-toggle="collapse" href="#membersSubmenu" role="button" aria-expanded="{% if '/members' in request.path %}true{% else %}false{% endif %}" aria-controls="membersSubmenu">
+                    <span class="sidebar-icon d-inline-flex align-items-center justify-content-center rounded-3 bg-light text-body">
+                        <i class="bi bi-people"></i>
+                    </span>
+                    <span class="sidebar-text">Member</span>
+                    <span class="ms-auto submenu-arrow"><i class="bi bi-chevron-down"></i></span>
+                </a>
+                <div class="collapse {% if '/members' in request.path %}show{% endif %}" id="membersSubmenu">
+                    <ul class="nav flex-column gap-1 sidebar-submenu">
+                        <li class="nav-item">
+                            <a href="{% url 'members-list' %}" class="nav-link px-3 py-2 rounded-3 {% if request.path == '/members/' %}active{% endif %}">Members</a>
+                        </li>
+                    </ul>
+                </div>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+</div>

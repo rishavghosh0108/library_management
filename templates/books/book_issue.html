@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Issue Book{% endblock %}
+{% block content %}
+<div class="py-5">
+    <a href="{% url 'books-detail' book.pk %}" class="btn btn-sm btn-light border-0 mb-3">
+        <i class="bi bi-arrow-left"></i> Back
+    </a>
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-header bg-white">
+            <h1 class="h4 mb-0">Issue Book</h1>
+            <p class="text-muted mb-0">Record a new loan for this book.</p>
+        </div>
+        <div class="card-body">
+            {% if error %}
+            <div class="alert alert-danger">{{ error }}</div>
+            {% endif %}
+            <div class="row g-4 mb-4">
+                <div class="col-md-6">
+                    <p class="text-muted small mb-1">Title</p>
+                    <p class="fw-medium mb-0">{{ book.title }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p class="text-muted small mb-1">Available copies</p>
+                    <p class="fw-medium mb-0">{{ book.available_copies }}</p>
+                </div>
+            </div>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="id_member">Member</label>
+                        {{ form.member }}
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="id_issue_date">Issue date</label>
+                        {{ form.issue_date }}
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="id_due_date">Due date</label>
+                        {{ form.due_date }}
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary">Issue Book</button>
+                    <a href="{% url 'books-detail' book.pk %}" class="btn btn-outline-secondary ms-2">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

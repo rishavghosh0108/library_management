@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Authors{% endblock %}
+{% block content %}
+<div class="py-5 px-5 px-lg-3">
+    <div class="row align-items-center gy-3 mb-4">
+        <div class="col-lg-4">
+            <div>
+                <h1 class="h3 mb-1">Authors</h1>
+                <p class="text-muted mb-0">Browse and manage all library authors.</p>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <form method="get">
+                <div class="input-group input-group-lg rounded-pill overflow-hidden shadow-sm border border-1 bg-white">
+                    <span class="input-group-text bg-white border-0">
+                        <i class="bi bi-search text-muted"></i>
+                    </span>
+                    <input id="authorSearch" name="q" type="search" class="form-control border-0" placeholder="Search authors by name or biography" value="{{ query|default_if_none:'' }}">
+                    {% if query %}
+                    <a href="{% url 'authors-list' %}" class="btn btn-outline-secondary border-0">Clear</a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+        <div class="col-lg-3 text-lg-end">
+            {% if user.is_staff %}
+            <a href="{% url 'authors-add' %}" class="btn btn-success btn-lg rounded-3">+ Create</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row g-3">
+        {% for author in authors %}
+        <div class="col-12 col-md-6 col-xl-4">
+                  <div class="card shadow-sm border-0 rounded-5 h-100" role="button" tabindex="0" style="cursor: pointer;"
+                      data-href="{% url 'authors-detail' author.pk %}"
+                     onclick="if (event.target.closest('.dropdown')) { event.stopPropagation(); return; } window.location.href=this.dataset.href;"
+                     onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); window.location.href=this.dataset.href; }">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start gap-3 mb-4">
+                        <div class="flex-grow-1">
+                            <h5 class="fw-bold mb-3">{{ author.name }}</h5>
+                            {% if author.birth_date %}
+                            <p class="text-muted mb-2 small">Born {{ author.birth_date }}</p>
+                            {% endif %}
+                            <p class="mb-0 text-muted small">{{ author.biography|default:'No biography available.'|truncatewords:20 }}</p>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                            <span class="badge bg-secondary">{{ author.book_set.count }} books</span>
+                            {% if user.is_staff %}
+                            <div class="dropdown" onclick="event.stopPropagation();">
+                                <button class="btn btn-sm btn-light border-0 text-muted p-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-three-dots-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                    <li><a class="dropdown-item" href="{% url 'authors-edit' author.pk %}">Edit</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item text-danger" href="{% url 'authors-delete' author.pk %}">Delete</a></li>
+                                </ul>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info mb-0">No authors found. Use Create to add the first author.</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Author{% endblock %}
+{% block content %}
+<div class="py-5 px-5 px-lg-3">
+    <div class="row align-items-center gy-3 mb-4">
+        <div class="col-lg-8">
+            <h1 class="h3 mb-1">{{ author.name }}</h1>
+            {% if author.birth_date %}
+            <p class="text-muted mb-1 small">Born {{ author.birth_date }}</p>
+            {% endif %}
+            <p class="text-muted">{{ author.biography|default:'No biography available.' }}</p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+            {% if user.is_staff %}
+            <a href="{% url 'authors-edit' author.pk %}" class="btn btn-primary">Edit</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <h5 class="mb-3">Books by {{ author.name }}</h5>
+    <div class="row g-3">
+        {% for book in books %}
+        <div class="col-12 col-md-6 col-xl-4">
+            <div class="card shadow-sm border-0 rounded-5 h-100" role="button" tabindex="0" style="cursor: pointer;" onclick="window.location.href='{% url 'books-detail' book.pk %}'">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-2">{{ book.title }}</h5>
+                    <p class="mb-0 text-muted small">{% if book.category %}{{ book.category.name }}{% endif %}</p>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info mb-0">No books found for this author.</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

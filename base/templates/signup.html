@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Sign Up{% endblock %}
+{% block extra_head %}
+    <style>
+        body {
+            background: #f8fafc;
+            min-height: 100vh;
+        }
+        .signup-page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+        }
+        .signup-card {
+            width: 100%;
+            max-width: 620px;
+            background: #ffffff;
+            border-radius: 24px;
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.08);
+            padding: 1.75rem;
+            border: 1px solid rgba(15, 23, 42, 0.04);
+        }
+        .signup-card h2 {
+            font-size: 1.85rem;
+            font-weight: 700;
+            margin-bottom: 0.35rem;
+            color: #0d1b2a;
+        }
+        .signup-card p {
+            color: #6b7280;
+            margin-bottom: 1.25rem;
+        }
+        .form-label {
+            font-weight: 600;
+            color: #1f2937;
+            font-size: 0.95rem;
+        }
+        .form-control,
+        .form-select {
+            border-radius: 0.9rem;
+            border: 1px solid #d1d5db;
+            padding: 0.75rem 0.95rem;
+            font-size: 0.95rem;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            background: #f8fafc;
+        }
+        .form-control:focus,
+        .form-select:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 0.15rem rgba(37, 99, 235, 0.15);
+        }
+        .signup-note {
+            font-size: 0.95rem;
+            color: #4b5563;
+            margin-top: 0.75rem;
+        }
+        .btn-signup {
+            width: 100%;
+            border-radius: 999px;
+            padding: 0.95rem 1.3rem;
+            font-weight: 600;
+        }
+        .form-grid {
+            gap: 1rem;
+        }
+        @media (max-width: 767.98px) {
+            .signup-card {
+                padding: 1.5rem;
+            }
+        }
+    </style>
+{% endblock %}
+{% block page_layout %}
+    {% block content %}
+        <div class="signup-page">
+            <div class="signup-card">
+                <div class="text-center mb-4">
+                    <h2>Create Account</h2>
+                    <p>Register as a member or librarian to manage library operations.</p>
+                </div>
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Username</label>
+                        <input type="text" id="username" name="username" class="form-control{% if errors.username %} is-invalid{% endif %}" placeholder="Choose a username" value="{{ form_data.username|default:'' }}" required>
+                        {% if errors.username %}
+                            <div class="invalid-feedback">{{ errors.username }}</div>
+                        {% endif %}
+                    </div>
+                        <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label for="first_name" class="form-label">First Name</label>
+                            <input type="text" id="first_name" name="first_name" class="form-control{% if errors.first_name %} is-invalid{% endif %}" placeholder="First name" value="{{ form_data.first_name|default:'' }}" required>
+                            {% if errors.first_name %}
+                                <div class="invalid-feedback">{{ errors.first_name }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="last_name" class="form-label">Last Name</label>
+                            <input type="text" id="last_name" name="last_name" class="form-control{% if errors.last_name %} is-invalid{% endif %}" placeholder="Last name" value="{{ form_data.last_name|default:'' }}" required>
+                            {% if errors.last_name %}
+                                <div class="invalid-feedback">{{ errors.last_name }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" id="email" name="email" class="form-control{% if errors.email %} is-invalid{% endif %}" placeholder="Enter your email" value="{{ form_data.email|default:'' }}" required>
+                            {% if errors.email %}
+                                <div class="invalid-feedback">{{ errors.email }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="phone_number" class="form-label">Mobile</label>
+                            <input type="tel" id="phone_number" name="phone_number" class="form-control{% if errors.phone_number %} is-invalid{% endif %}" placeholder="Mobile number" value="{{ form_data.phone_number|default:'' }}" required>
+                            {% if errors.phone_number %}
+                                <div class="invalid-feedback">{{ errors.phone_number }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-12 col-md-8">
+                            <label for="address" class="form-label">Address</label>
+                            <input type="text" id="address" name="address" class="form-control{% if errors.address %} is-invalid{% endif %}" placeholder="Address" value="{{ form_data.address|default:'' }}" required>
+                            {% if errors.address %}
+                                <div class="invalid-feedback">{{ errors.address }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label for="role" class="form-label">Role</label>
+                            <select id="role" name="role" class="form-select{% if errors.role %} is-invalid{% endif %}" required>
+                                <option value="MEMBER"{% if form_data.role == 'MEMBER' %} selected{% endif %}>Member</option>
+                                <option value="LIBRARIAN"{% if form_data.role == 'LIBRARIAN' %} selected{% endif %}>Librarian</option>
+                            </select>
+                            {% if errors.role %}
+                                <div class="invalid-feedback">{{ errors.role }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label for="password1" class="form-label">Password</label>
+                            <input type="password" id="password1" name="password1" class="form-control{% if errors.password1 %} is-invalid{% endif %}" placeholder="Create a password" required>
+                            {% if errors.password1 %}
+                                <div class="invalid-feedback">{{ errors.password1 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="password2" class="form-label">Confirm Password</label>
+                            <input type="password" id="password2" name="password2" class="form-control{% if errors.password2 %} is-invalid{% endif %}" placeholder="Confirm your password" required>
+                            {% if errors.password2 %}
+                                <div class="invalid-feedback">{{ errors.password2 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="mb-4"></div>
+                    <button type="submit" class="btn btn-primary btn-signup">Sign Up</button>
+                </form>
+            </div>
+        </div>
+    {% endblock %}
+{% endblock %}

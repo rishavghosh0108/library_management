@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Edit Book{% endblock %}
+{% block content %}
+<div class="py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-7">
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="h4 mb-0">Edit Book</h1>
+                        <p class="text-muted mb-0">Update the book details below.</p>
+                    </div>
+                    <a href="{% url 'books-list' %}" class="btn btn-outline-secondary">Back</a>
+                </div>
+                <div class="card-body">
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+                        {{ form.non_field_errors }}
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="id_title">Title</label>
+                                {{ form.title }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="id_isbn">ISBN</label>
+                                {{ form.isbn }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="id_authors">Authors</label>
+                                {{ form.authors }}
+                                <div class="form-text">Select one or more authors. To add a new author, use the Authors section.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="id_category">Category</label>
+                                {{ form.category }}
+                                <div class="form-text">Select an existing category or choose create category to add a new one.</div>
+                                <script>
+                                    document.addEventListener('DOMContentLoaded', function () {
+                                        // author creation is handled via Authors section; no inline redirect.
+                                        var categorySelect = document.getElementById('id_category');
+                                        if (categorySelect) {
+                                            categorySelect.addEventListener('change', function () {
+                                                if (this.value === 'new-category') {
+                                                    window.location = "{% url 'categories-add' %}";
+                                                }
+                                            });
+                                        }
+                                    });
+                                </script>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="id_publication_year">Publication year</label>
+                                {{ form.publication_year }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="id_total_copies">Total copies</label>
+                                {{ form.total_copies }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="id_available_copies">Available copies</label>
+                                {{ form.available_copies }}
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    {{ form.status }}
+                                    <label class="form-check-label" for="id_status">Available for lending</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <button type="submit" class="btn btn-primary">Update Book</button>
+                            <a href="{% url 'books-list' %}" class="btn btn-outline-secondary ms-2">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

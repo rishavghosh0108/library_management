@@ -1,0 +1,93 @@
+-- PostgreSQL schema for library_management
+-- Based on the current Django models in the project.
+-- Note: Django's built-in auth/session tables are normally created by migrations as well.
+
+CREATE TABLE IF NOT EXISTS base_category (
+    id BIGSERIAL PRIMARY KEY,
+    created_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE,
+    name VARCHAR(255) NOT NULL UNIQUE,
+    description TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS base_author (
+    id BIGSERIAL PRIMARY KEY,
+    created_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE,
+    name VARCHAR(100) NOT NULL,
+    biography TEXT NOT NULL DEFAULT '',
+    birth_date DATE
+);
+
+CREATE TABLE IF NOT EXISTS base_book (
+    id BIGSERIAL PRIMARY KEY,
+    created_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE,
+    title VARCHAR(255) NOT NULL,
+    isbn VARCHAR(13) NOT NULL UNIQUE,
+    category_id BIGINT NOT NULL REFERENCES base_category(id) ON DELETE CASCADE,
+    publication_year INTEGER NOT NULL CHECK (publication_year BETWEEN 1450 AND 2100),
+    total_copies INTEGER NOT NULL DEFAULT 1 CHECK (total_copies >= 0),
+    available_copies INTEGER NOT NULL DEFAULT 1 CHECK (available_copies >= 0),
+    status BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS base_book_authors (
+    id BIGSERIAL PRIMARY KEY,
+    book_id BIGINT NOT NULL REFERENCES base_book(id) ON DELETE CASCADE,
+    author_id BIGINT NOT NULL REFERENCES base_author(id) ON DELETE CASCADE,
+    UNIQUE (book_id, author_id)
+);
+
+CREATE TABLE IF NOT EXISTS members_member (
+    id BIGSERIAL PRIMARY KEY,
+    created_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE,
+    user_id BIGINT,
+    member_id VARCHAR(50) UNIQUE,
+    name VARCHAR(255),
+    email VARCHAR(255),
+    phone_number VARCHAR(20),
+    address TEXT,
+    membership_date DATE,
+    role VARCHAR(20) NOT NULL DEFAULT 'MEMBER'
+);
+
+CREATE TABLE IF NOT EXISTS base_borrowrecord (
+    id BIGSERIAL PRIMARY KEY,
+    created_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE,
+    book_id BIGINT NOT NULL REFERENCES base_book(id) ON DELETE CASCADE,
+    member_id BIGINT NOT NULL REFERENCES members_member(id) ON DELETE CASCADE,
+    issue_date DATE NOT NULL,
+    due_date DATE NOT NULL,
+    return_date DATE,
+    status VARCHAR(10) NOT NULL DEFAULT 'BORROWED',
+    fine_amount NUMERIC(10,2) NOT NULL DEFAULT 0.00
+);
+
+CREATE TABLE IF NOT EXISTS base_fine (
+    id BIGSERIAL PRIMARY KEY,
+    created_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE,
+    borrow_record_id BIGINT NOT NULL REFERENCES base_borrowrecord(id) ON DELETE CASCADE,
+    amount NUMERIC(10,2) NOT NULL,
+    days_overdue INTEGER NOT NULL CHECK (days_overdue >= 0),
+    is_paid BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS base_notification (
+    id BIGSERIAL PRIMARY KEY,
+    recipient_id BIGINT NOT NULL REFERENCES members_member(id) ON DELETE CASCADE,
+    message TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    status VARCHAR(10) NOT NULL DEFAULT 'NEW'
+);
+
+CREATE INDEX IF NOT EXISTS idx_base_book_category_id ON base_book(category_id);
+CREATE INDEX IF NOT EXISTS idx_base_book_authors_book_id ON base_book_authors(book_id);
+CREATE INDEX IF NOT EXISTS idx_base_book_authors_author_id ON base_book_authors(author_id);
+CREATE INDEX IF NOT EXISTS idx_base_borrowrecord_member_id ON base_borrowrecord(member_id);
+CREATE INDEX IF NOT EXISTS idx_base_borrowrecord_book_id ON base_borrowrecord(book_id);
+CREATE INDEX IF NOT EXISTS idx_base_fine_borrow_record_id ON base_fine(borrow_record_id);
+CREATE INDEX IF NOT EXISTS idx_base_notification_recipient_id ON base_notification(recipient_id);

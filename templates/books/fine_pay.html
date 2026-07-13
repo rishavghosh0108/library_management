@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Pay Fine{% endblock %}
+{% block content %}
+<div class="py-5">
+    <a href="{% url 'borrow-records-list' %}" class="btn btn-sm btn-light border-0 mb-3">
+        <i class="bi bi-arrow-left"></i> Back to borrow records
+    </a>
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-header bg-white">
+            <h1 class="h4 mb-0">Pay Fine</h1>
+            <p class="text-muted mb-0">Mark this fine as paid.</p>
+        </div>
+        <div class="card-body">
+            <div class="row g-4 mb-4">
+                <div class="col-md-6">
+                    <p class="text-muted small mb-1">Book</p>
+                    <p class="fw-medium mb-0">{{ fine.borrow_record.book.title }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p class="text-muted small mb-1">Member</p>
+                    <p class="fw-medium mb-0">{{ fine.borrow_record.member.name }}</p>
+                </div>
+                <div class="col-md-4">
+                    <p class="text-muted small mb-1">Amount</p>
+                    <p class="fw-medium mb-0">₹{{ fine.amount }}</p>
+                </div>
+                <div class="col-md-4">
+                    <p class="text-muted small mb-1">Days overdue</p>
+                    <p class="fw-medium mb-0">{{ fine.days_overdue }}</p>
+                </div>
+                <div class="col-md-4">
+                    <p class="text-muted small mb-1">Status</p>
+                    <p class="fw-medium mb-0">{% if fine.is_paid %}Paid{% else %}Unpaid{% endif %}</p>
+                </div>
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary">Mark as Paid</button>
+                <a href="{% url 'borrow-records-list' %}" class="btn btn-outline-secondary ms-2">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

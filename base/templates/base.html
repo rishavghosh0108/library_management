@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Library{% endblock %}</title>
+    {% load static %}
+    <!-- Local Bootstrap (if present in static/css/) -->
+    <link href="{% static 'css/bootstrap.min.css' %}" rel="stylesheet">
+    <!-- CDN fallback / default -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+    <!-- Site stylesheet -->
+    <link href="{% static 'css/site.css' %}" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    {% block page_layout %}
+        {% include 'navbar.html' %}
+
+        <div class="d-lg-none">
+            {% include 'sidebar_mobile.html' %}
+        </div>
+
+        <div class="container-fluid">
+            <div class="row">
+                <div id="sidebarCol" class="col-lg-3 d-none d-lg-block px-0 sidebar-col">
+                    {% include 'sidebar.html' %}
+                </div>
+                <main id="mainCol" class="col-lg-9 ms-sm-auto px-5 py-4">
+                    {% block content %}{% endblock %}
+                </main>
+            </div>
+        </div>
+    {% endblock %}
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var sidebar = document.getElementById('sidebarMenu');
+        if (sidebar) {
+            var links = sidebar.querySelectorAll('.nav-link');
+            links.forEach(function (link) {
+                link.addEventListener('click', function () {
+                    try {
+                        var off = bootstrap.Offcanvas.getInstance(sidebar);
+                        if (off) off.hide();
+                    } catch (e) { /* ignore */ }
+                });
+            });
+        }
+
+        var toggles = document.querySelectorAll('[data-bs-toggle="dropdown"]');
+        toggles.forEach(function (toggle) {
+            try {
+                bootstrap.Dropdown.getOrCreateInstance(toggle);
+            } catch (e) {
+                console.warn('Bootstrap dropdown init failed', e);
+            }
+        });
+
+        var sidebarToggle = document.getElementById('sidebarToggle');
+        var sidebarCol = document.getElementById('sidebarCol');
+        var mainCol = document.getElementById('mainCol');
+        if (sidebarToggle && sidebarCol) {
+            var collapsedClass = 'sidebar-collapsed';
+            function setSidebarState(collapsed) {
+                if (collapsed) {
+                    sidebarCol.classList.add(collapsedClass);
+                    document.body.classList.add(collapsedClass);
+                    sidebarToggle.innerHTML = '<i class="bi bi-chevron-right"></i>';
+                    if (mainCol) {
+                        mainCol.classList.add('expanded-main');
+                        mainCol.classList.remove('ms-sm-auto');
+                    }
+                } else {
+                    sidebarCol.classList.remove(collapsedClass);
+                    document.body.classList.remove(collapsedClass);
+                    sidebarToggle.innerHTML = '<i class="bi bi-chevron-left"></i>';
+                    if (mainCol) {
+                        mainCol.classList.remove('expanded-main');
+                        mainCol.classList.add('ms-sm-auto');
+                    }
+                }
+                localStorage.setItem('sidebarCollapsed', collapsed ? '1' : '0');
+            }
+
+            var storedState = localStorage.getItem('sidebarCollapsed');
+            setSidebarState(storedState === '1');
+
+            sidebarToggle.addEventListener('click', function () {
+                var isCollapsed = sidebarCol.classList.contains(collapsedClass);
+                setSidebarState(!isCollapsed);
+            });
+        }
+    });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
